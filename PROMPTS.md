@@ -65,7 +65,27 @@ Make sure the server starts successfully. Tell me the exact command to run it an
 Update PROMPTS.md with this prompt.
 ````
 
+## Turn 3 — 2026-12-15 (database schema, initialization and seed)
+
+Raw user prompt:
+
+````text
+Implement the initial SQLite database schema and database initialization.
+
+Use the tables and rules described in DESIGN.md and ASSUMPTIONS.md.
+
+Seed all the sample users, operators, jobs, gauges, cutting tools, existing loans and reservations exactly as specified in the candidate brief.
+
+Ensure the database is created only once and is not reseeded on every server restart.
+
+Do not implement UI or other business features yet.
+
+Run the initialization and verify that the seed data is correct. Update PROMPTS.md with this prompt.
+````
+
 ## Log notes
 
 - Turn 1 was paused after `DESIGN.md`, `ASSUMPTIONS.md` and `DECISIONS.md` were written and before `README.md` and this file were created. Both were completed at the start of Turn 2. This note describes file state only; it is not a prompt.
+- Turn 2 was interrupted by Turn 3 before the server, schema or seed files were finished; the docs-first commit (`e83c731`) was already made before application code.
+- The runtime foundation requested across Turns 2 and 3 (Node server, SQLite schema v1, one-time seed, verification and tests) was completed together and committed after Turn 3. No further user prompt occurred during that work.
 - No failed prompt submissions occurred. No earlier prompts exist in this session.

@@ -1,0 +1,15 @@
+{
+  "name": "toolroom",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LAN-only Tool Room Gauge & Cutting-Tool Manager (Node 22, built-in node:sqlite, vanilla frontend)",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "db:init": "node scripts/init-db.js",
+    "test": "node --test"
+  }
+}

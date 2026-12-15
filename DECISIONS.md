@@ -1,23 +1,26 @@
 # Decisions
 
-**Status:** design baseline, 2026-12-15. This is the docs-first commit; application code has not landed yet. This file is updated as implementation and testing proceed.
+**Status:** runtime foundation implemented and verified, 2026-12-15. Design docs were committed first (`e83c731`); server, schema and seed follow in a separate commit. UI and business features are still pending. This file is updated as implementation proceeds.
 
 ## What works / What partly works / What I did not do
 
 ### What works
-- **Design deliverables are complete:** all three brief pages were reviewed; stakeholder conflicts, business rules (BR-01–BR-24) and edge cases (EC-01–EC-23) are written down in [DESIGN.md](DESIGN.md) and [ASSUMPTIONS.md](ASSUMPTIONS.md).
-- **Initial architecture is chosen:** zero-dependency Node 22 modular monolith, built-in `node:sqlite`, server-authoritative writes, append-only hash-chained audit, compensating reversals, hard-hold reservations and a keyboard-first vanilla frontend.
-- **Documentation baseline exists:** README, DESIGN, ASSUMPTIONS, DECISIONS and a chronological, verbatim PROMPTS log are at the repository root.
+- **Design deliverables are complete:** all three brief pages were reviewed; stakeholder conflicts, business rules (BR-01–BR-24) and edge cases (EC-01–EC-23) are in [DESIGN.md](DESIGN.md) and [ASSUMPTIONS.md](ASSUMPTIONS.md). They were committed before any application code.
+- **Node server runs:** `node src/server.js` listens on `0.0.0.0:3000`, serves `GET /api/health`, returns JSON `404` elsewhere, and shuts down cleanly. Startup fails clearly on invalid config before binding a port.
+- **SQLite foundation works:** schema v1 applies once via `PRAGMA user_version`; WAL, `synchronous=FULL`, foreign keys and a 5 s busy timeout are set; `STRICT` tables, partial unique indexes (one open gauge loan, one active reservation), immutable loan identity, non-negative stock, append-only audit/explanation triggers and tool over-return guards are in place.
+- **Seed works once:** all brief sample users, operators, jobs, gauges, tools, 4 open loans, 2 active reservations, the G-007 calibration record and 8 chronological hash-chained `SYSTEM_SEED` audit events are created transactionally. The `app_meta.seed_version` marker prevents reseeding on restart; pin hashes and the audit chain verify. Demo staff PINs verify against their hashes.
+- **Verification passes:** `node scripts/init-db.js` prints `Verification: PASS` and, on a second run, `Seed: v1 (already present — not reseeded)`. `node --test` passes 10/10 tests, including server start/restart and no-reseed checks.
 
 ### What partly works
-- **Everything runtime-related is still paper-only.** Expiry boundaries, concurrency guards, reservations, partial returns, reversals and reconciliation have not been executed or tested yet.
-- **Seed quantities rely on interpretation.** T-101's stock of 12 is treated as opening stock, giving 10 on hand after its 2 open issues; T-104's closed returned unit is absorbed into its 3 on hand. These are flagged in ASSUMPTIONS §5 for confirmation.
-- **Auto-start is defined conceptually only.** The Windows Task Scheduler script and restart-on-failure setup are planned, not built or verified.
+- **Only the runtime foundation exists.** Expiry gates, scan resolution, issue/return, reservations, calibration results, recall, explanations, reversal and reconciliation are specified but not implemented in the service/UI.
+- **Seed quantities and missing actor/time details rely on interpretation.** T-101's stock of 12 is treated as opening stock (10 on hand after 2 open issues); T-104's returned unit is included in 3 on hand with no dated loan fabricated; G-007's Nov 5 send is stored at 09:00 IST; seeded loans/reservations have `origin=SEED` and no staff actor because the brief names none. These are flagged in ASSUMPTIONS §4–§5 for confirmation.
+- **The seed marker is simple:** it protects normal restarts and rolls back with the seed transaction, but is not a substitute for backup/restore (it lives in the same database).
+- **Node prints an `ExperimentalWarning`** for built-in `node:sqlite` on Node 22; functionality works but the API is marked experimental upstream.
+- **Auto-start is still defined conceptually only.** The Windows Task Scheduler scripts are not built or verified.
 
 ### What I did not do
-- No application code, database schema, seed script, API, frontend, tests, package manifest or startup script.
-- No package installation, no Dockerfile/Compose file (Docker is not being used), no cloud or external calls.
-- No application code is in this docs-first commit. The Git repository was initialised externally with no commits; this commit contains only README, DESIGN, ASSUMPTIONS, DECISIONS and PROMPTS. Code follows in separate commits.
+- No UI or static frontend, no login/session API, no business endpoints, no operator scan flow, no business undo/reservation/reconciliation logic.
+- No Windows boot/startup script, no explicit `reset-demo` script, no Dockerfile or Compose file (Docker is not used), no cloud/external calls, no npm packages installed.
 - No final typed design write-up was generated. The brief requires that document to be written by the candidate in their own words and checked for AI authorship, so I must not write it.
 
 ## ADR records
@@ -100,6 +103,12 @@
 - **Why:** Audit needs a named actor, and Ramesh must genuinely be able to run the window when Lakshmi is on leave. Separating calibration results from the person issuing gauges gives quality its own control without adding a second approval workflow.
 - **Revisit if:** Badge-based staff login is available or plant security requires SSO/smart cards. Four-digit PINs are acceptable only because this is a LAN-internal kiosk.
 
+### ADR-14 — Epoch-millisecond instants, IST date strings and explicit seed provenance
+- **Decision:** Store every instant as an `INTEGER` Unix epoch-millisecond column (`*_at_ms`, UTC) and every calendar date as `TEXT` `YYYY-MM-DD` in IST with a `GLOB` shape check. Seeded historical loans, reservations and the G-007 calibration row carry `origin='SEED'` with a null staff actor; their audit actor is `SYSTEM_SEED`. The date-only G-007 send is stored at `2026-11-05T09:00:00+05:30`. Add an `app_meta` table for `seed_version` and seed metadata, applied with schema v1.
+- **Alternatives:** Store ISO-8601 text with mixed offsets (lexical comparisons unsafe, parsing depends on normalization); fabricate staff issuers/creators and a full timestamp for every seed row; detect "already seeded" only by row counts.
+- **Why:** Integer comparisons are unambiguous across offsets and host timezones; date strings match how calibration dates and exit dates are defined in the brief. `origin=SEED` keeps unknown historical actors honest instead of attributing them to Lakshmi or Ramesh. `app_meta` makes reseed prevention explicit and atomic with the seed.
+- **Revisit if:** A later reporting layer prefers ISO strings (serialize at the API boundary); real imports need richer provenance than the single `SEED` origin.
+
 ## Where the AI was wrong and how I caught it
 
 No application code has been generated yet, so there are no AI implementation bugs to report. The log will grow during implementation.
@@ -108,4 +117,6 @@ No application code has been generated yet, so there are no AI implementation bu
 |---|---|---|---|
 | 2026-12-15, design drafting | An early DESIGN sentence said expired gauges "cannot be issued, reserved or calibrated out", which would prevent sending an expired in-room gauge for calibration. | Caught while cross-checking DESIGN against ASSUMPTIONS A-03 (sending for calibration is allowed from `IN_TOOL_ROOM`, even if expired). | Corrected before finalising: expired gauges cannot be issued or reserved, but can be sent for calibration; A-03/BR-07 remain the source of truth. |
 | 2026-12-15, design drafting | A rewrite of DESIGN briefly contained a misspelled ASSUMPTIONS link (`ASSUMPTIONS.md`) and ASSUMPTIONS contained the typo "unpaid custody" for outstanding custody. | Caught immediately by grepping the Markdown for the link and the phrase before committing. | Both corrected before the docs-first commit. |
+| 2026-12-15, seed implementation | The first seed draft appended loan audit events in list order (G-001, G-003, G-004, T-101) and the G-007 calibration event last, so audit event IDs were not chronological even though timestamps were historical. | Caught by reading the seed's audit sequence against the timestamps before running initialization; added an assertion/test that `occurred_at_ms` is non-decreasing by event ID. | Reordered appends to G-003 (Nov 4), G-007 calibration (Nov 5), G-001 (Nov 7), G-004 (Nov 10 06:30), T-101 (07:00), reservations and completion (09:00). |
+| 2026-12-15, first test run | Three tests failed on test-code mistakes, not application defects: a helper migrated before asserting `migration.applied === true`, an "immutable" test updated `operator_badge` to the value it already had, and strict deep-equal compared plain objects with `node:sqlite` null-prototype rows. | Caught by running `node --test` and inspecting each failure line; fixed the test setup/expected values and converted rows to plain objects. | Re-ran `node --test`: 10/10 pass; no application code needed changing for those three failures. |
 | 2026-12-15, brief review | Tooling limitation, not a business claim: the built-in PDF reader could not pass the PDF to the model. | Read error was explicit; extracted the full three-page text with the already-installed `pypdf` library in read-only mode and checked page count and all sections. | All three pages were reviewed; no package was installed and no application dependency was added. |

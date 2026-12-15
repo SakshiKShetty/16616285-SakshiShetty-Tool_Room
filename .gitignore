@@ -1,0 +1,8 @@
+node_modules/
+.env
+
+# Runtime SQLite database, WAL/SHM files and logs (keep the folder via .gitkeep)
+data/*
+!data/.gitkeep
+
+*.log

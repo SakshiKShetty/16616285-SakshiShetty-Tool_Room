@@ -79,6 +79,11 @@
 - The app is one Node process binding `0.0.0.0:3000` (override `PORT`). Windows Task Scheduler runs a startup script at boot with restart-on-failure; Docker is not used. No outbound network calls, CDN assets, analytics or telemetry.
 - Append-only triggers and the hash chain make audit tampering evident inside the app. They do not protect against a host administrator who edits the database file and recomputes the chain; that boundary is documented, not overclaimed.
 
+### A-13 — Seed provenance and storage conventions
+- Instants are stored as UTC epoch milliseconds (`*_at_ms`); calendar dates such as calibration dates and exit dates are stored as `YYYY-MM-DD` IST text. Display and API formatting use IST.
+- The brief does not name who issued the seeded loans, who created the seeded reservations, or who sent G-007 for calibration. Those rows carry `origin='SEED'` with no staff actor; their audit actor is `SYSTEM_SEED`. G-007's date-only send date (Nov 5) is stored at `2026-11-05T09:00:00+05:30`.
+- The seed marker `app_meta.seed_version` is written in the same transaction as the seed rows. If data exists without the marker, the seeder refuses to run rather than duplicate rows.
+
 ## 2. Business rule register
 
 | ID | Rule |
