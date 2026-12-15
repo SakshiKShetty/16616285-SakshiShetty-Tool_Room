@@ -102,10 +102,33 @@ Test all three accounts and verify role restrictions.
 Do not implement other features yet. Update PROMPTS.md with this exact prompt.
 ````
 
+## Turn 5 — 2026-12-15 (gauge issue and return)
+
+Raw user prompt:
+
+````text
+Implement gauge issue and return functionality using the existing database and login system.
+
+Requirements:
+- Select an operator using badge or name.
+- Issue a gauge by scanning or typing its code.
+- Block expired gauges and inactive operators.
+- Allow due-today gauges with a warning.
+- Prevent double issuing.
+- Support intact and damaged returns.
+- Record every issue and return in the audit log.
+- Preserve existing seeded loans.
+
+Test G-001, G-003 and G-004 edge cases.
+
+Do not implement cutting tools yet. Update PROMPTS.md with this exact prompt.
+````
+
 ## Log notes
 
 - Turn 1 was paused after `DESIGN.md`, `ASSUMPTIONS.md` and `DECISIONS.md` were written and before `README.md` and this file were created. Both were completed at the start of Turn 2. This note describes file state only; it is not a prompt.
 - Turn 2 was interrupted by Turn 3 before the server, schema or seed files were finished; the docs-first commit (`e83c731`) was already made before application code.
 - The runtime foundation requested across Turns 2 and 3 (Node server, SQLite schema v1, one-time seed, verification and tests) was completed together and committed as `9ab272f`. No further user prompt occurred during that work.
-- Turn 4 starts after the runtime-foundation commit (`9ab272f`) and covers staff login/logout, sessions, server-side role guards and a minimal sign-in page; no prompt text has been altered or omitted.
+- Turn 4 covers staff login/logout, sessions, server-side role guards and a minimal sign-in page, committed as `bf83a21`; no prompt text has been altered or omitted.
+- Turn 5 starts after the staff-authentication commit and covers gauge issue/return only (no cutting tools); no prompt text has been altered or omitted.
 - No failed prompt submissions occurred. No earlier prompts exist in this session.

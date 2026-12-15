@@ -238,13 +238,306 @@ button:disabled {
   font-size: 0.88rem;
 }
 
+/* --- Gauge window (keeper / supervisor) ---------------------------------- */
+
+.app-shell.wide {
+  width: min(100% - 32px, 1120px);
+}
+
+.app-shell.wide > .card {
+  margin-bottom: 20px;
+}
+
+.field select {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #fbfcfa;
+  font: inherit;
+}
+
+.field select:focus {
+  outline: 3px solid rgba(15, 92, 75, 0.22);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.window-panel {
+  padding: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.window-panel h2 {
+  margin: 0 0 6px;
+  font-size: 1.35rem;
+}
+
+.window-panel h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.panel-hint {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.window-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.panel-card {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fbfcfa;
+}
+
+.panel-card .field {
+  margin-bottom: 12px;
+}
+
+.panel-card .hint {
+  margin: -4px 0 14px;
+}
+
+.inline-actions {
+  display: flex;
+  gap: 8px;
+  margin: -2px 0 10px;
+}
+
+.inline-actions button {
+  min-height: 38px;
+  padding: 7px 12px;
+  font-size: 0.88rem;
+}
+
+.result-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.result-list:empty {
+  display: none;
+}
+
+.result-button {
+  min-height: 38px;
+  padding: 7px 11px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  background: var(--card);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.result-button:hover {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.selected-chip {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #b9d8ca;
+  border-radius: 8px;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.selected-chip.inactive {
+  color: var(--danger);
+  border-color: #efc7c1;
+  background: var(--danger-soft);
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.window-message {
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #f6f8f5;
+}
+
+.window-message.success {
+  border-color: #b9d8ca;
+  background: var(--accent-soft);
+}
+
+.window-message.warning {
+  border-color: #e6cf9a;
+  background: #fdf6e6;
+}
+
+.window-message.error {
+  border-color: #efc7c1;
+  background: var(--danger-soft);
+}
+
+.message-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.window-message.error .message-title {
+  color: var(--danger);
+}
+
+.window-message.warning .message-title {
+  color: #7a5200;
+}
+
+.message-warning {
+  margin: 6px 0 0;
+  color: #6a4a00;
+  font-size: 0.86rem;
+}
+
+.register-title {
+  margin: 24px 0 10px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.gauge-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.gauge-table th,
+.gauge-table td {
+  padding: 10px 11px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.gauge-table th {
+  color: var(--muted);
+  background: #f6f8f5;
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.gauge-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.gauge-table td:first-child {
+  white-space: nowrap;
+}
+
+.mono {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-weight: 700;
+}
+
+.cell-sub {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.cal-label {
+  display: inline-block;
+  font-weight: 600;
+}
+
+.cal-expired {
+  color: var(--danger);
+}
+
+.cal-due-today {
+  color: #8a5a00;
+}
+
+.cal-due-soon {
+  color: #7a6500;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #f6f8f5;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status-issued {
+  border-color: #c6d3ea;
+  color: #234679;
+  background: #eef3fb;
+}
+
+.status-quarantined {
+  border-color: #efc7c1;
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.status-out_for_calibration {
+  border-color: #e6cf9a;
+  color: #7a5200;
+  background: #fdf6e6;
+}
+
+.table-empty {
+  padding: 16px 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (max-width: 780px) {
+  .window-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 480px) {
   .app-shell {
     padding-top: 36px;
   }
 
-  .card {
+  .card,
+  .window-panel {
     padding: 24px 20px;
+  }
+
+  .panel-card {
+    padding: 16px 14px;
   }
 }
 

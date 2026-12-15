@@ -1,6 +1,6 @@
 # Design — Tool Room Gauge & Cutting-Tool Manager
 
-**Status:** design baseline; the runtime foundation and staff login/logout with server-side role guards are implemented, while operational business features are still pending. Detailed rules and edge cases are in [ASSUMPTIONS.md](ASSUMPTIONS.md); choices and trade-offs are in [DECISIONS.md](DECISIONS.md).
+**Status:** design baseline; the runtime foundation, staff login/logout with server-side role guards, and gauge issue/return (including reservation-aware issuing) are implemented. Cutting tools and the remaining operational features are still pending. Detailed rules and edge cases are in [ASSUMPTIONS.md](ASSUMPTIONS.md); choices and trade-offs are in [DECISIONS.md](DECISIONS.md).
 
 ## 1. Context and slice
 

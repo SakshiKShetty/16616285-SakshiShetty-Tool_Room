@@ -20,6 +20,7 @@ export function hashSessionToken(token) {
 
 export function publicUser(row) {
   return Object.freeze({
+    id: row.id,
     username: row.username,
     displayName: row.display_name,
     role: row.role,
@@ -118,7 +119,7 @@ export function authenticateSession(db, clock, token) {
   const row = db
     .prepare(
       `SELECT s.token_hash, s.created_at_ms, s.last_seen_ms, s.expires_at_ms,
-              u.id AS user_id, u.username, u.display_name, u.role, u.active
+              u.id AS id, u.username, u.display_name, u.role, u.active
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ?`,

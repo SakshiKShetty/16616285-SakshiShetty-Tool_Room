@@ -5,10 +5,12 @@ import {
   serializeClearedSessionCookie,
   serializeSessionCookie,
 } from './auth/cookies.js';
-import { isAuthorized } from './auth/rbac.js';
+import { isAuthorized, PERMISSIONS } from './auth/rbac.js';
 import { authenticateSession, loginStaff, logoutStaff } from './auth/service.js';
 import { toIstIso } from './clock.js';
 import { PROJECT_ROOT } from './config.js';
+import { lookupOperators } from './domain/codes.js';
+import { issueGauge, listGauges, returnGauge } from './domain/gauges.js';
 import { HttpError, readJsonBody } from './http/body.js';
 import { serveStatic } from './http/static.js';
 
@@ -119,6 +121,101 @@ function logoutHandler({ req, db, clock }) {
   };
 }
 
+async function readJsonObject(req, { limitBytes = 4096, message = 'Send a JSON object.' } = {}) {
+  const body = await readJsonBody(req, { limitBytes });
+  if (body === null || typeof body !== 'object' || Array.isArray(body)) {
+    throw new HttpError(400, 'invalid_request', message);
+  }
+  return body;
+}
+
+function actorFromAuth(auth) {
+  return { id: auth.user.id, username: auth.user.username, role: auth.user.role };
+}
+
+function toActionResult(result) {
+  if (!result.ok) {
+    const body = { error: result.error, message: result.message };
+    if (result.details !== undefined) body.details = result.details;
+    return { status: result.status, body };
+  }
+  return { status: result.status, body: result.body };
+}
+
+function operatorListHandler({ db, url }) {
+  const query = url.searchParams.get('query') ?? '';
+  if (query.length > 64) throw new HttpError(400, 'invalid_query', 'Operator query is too long.');
+  return { status: 200, body: { operators: lookupOperators(db, query).operators } };
+}
+
+function gaugeListHandler({ db, clock }) {
+  return {
+    status: 200,
+    body: {
+      asOf: clock.nowIso(),
+      today: clock.today(),
+      gauges: listGauges(db, clock),
+    },
+  };
+}
+
+async function gaugeIssueHandler({ req, db, clock, auth }) {
+  const body = await readJsonObject(req, { message: 'Send a JSON object with operator and code.' });
+  const operator = typeof body.operator === 'string' ? body.operator.trim() : '';
+  const code = typeof body.code === 'string' ? body.code.trim() : '';
+
+  if (operator === '' || operator.length > 64 || code === '' || code.length > 64) {
+    throw new HttpError(
+      400,
+      'invalid_request',
+      'Operator (badge or name) and gauge code/serial are required (max 64 characters each).',
+    );
+  }
+
+  let jobQuery = null;
+  if (body.job !== undefined && body.job !== null) {
+    if (typeof body.job !== 'string' || body.job.trim().length > 64) {
+      throw new HttpError(400, 'invalid_request', 'Job must be a job code (max 64 characters) or omitted.');
+    }
+    jobQuery = body.job.trim() === '' ? null : body.job.trim();
+  }
+
+  return toActionResult(
+    issueGauge(db, clock, {
+      actor: actorFromAuth(auth),
+      operatorQuery: operator,
+      gaugeQuery: code,
+      jobQuery,
+    }),
+  );
+}
+
+async function gaugeReturnHandler({ req, db, clock, auth }) {
+  const body = await readJsonObject(req, { message: 'Send a JSON object with code and condition.' });
+  const code = typeof body.code === 'string' ? body.code.trim() : '';
+  const condition = typeof body.condition === 'string' ? body.condition.trim().toUpperCase() : '';
+  const notes = body.notes ?? null;
+
+  if (code === '' || code.length > 64) {
+    throw new HttpError(400, 'invalid_request', 'Gauge code or serial is required (max 64 characters).');
+  }
+  if (condition !== 'INTACT' && condition !== 'DAMAGED') {
+    throw new HttpError(400, 'invalid_condition', 'Condition must be INTACT or DAMAGED.');
+  }
+  if (notes !== null && (typeof notes !== 'string' || notes.length > 500)) {
+    throw new HttpError(400, 'invalid_request', 'Notes must be text up to 500 characters.');
+  }
+
+  return toActionResult(
+    returnGauge(db, clock, {
+      actor: actorFromAuth(auth),
+      gaugeQuery: code,
+      condition,
+      notes,
+    }),
+  );
+}
+
 function isStateChanging(method) {
   return method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
 }
@@ -162,6 +259,30 @@ export function createApp({
     { method: 'POST', path: '/api/auth/login', public: true, handler: loginHandler },
     { method: 'GET', path: '/api/auth/me', handler: meHandler },
     { method: 'POST', path: '/api/auth/logout', public: true, handler: logoutHandler },
+    {
+      method: 'GET',
+      path: '/api/operators',
+      permission: PERMISSIONS.WINDOW_OPERATE,
+      handler: operatorListHandler,
+    },
+    {
+      method: 'GET',
+      path: '/api/gauges',
+      permission: PERMISSIONS.VIEW_OPERATIONS,
+      handler: gaugeListHandler,
+    },
+    {
+      method: 'POST',
+      path: '/api/gauges/issue',
+      permission: PERMISSIONS.WINDOW_OPERATE,
+      handler: gaugeIssueHandler,
+    },
+    {
+      method: 'POST',
+      path: '/api/gauges/return',
+      permission: PERMISSIONS.WINDOW_OPERATE,
+      handler: gaugeReturnHandler,
+    },
     ...extraRoutes,
   ].map((route) => {
     if (!route || typeof route.path !== 'string' || !route.path.startsWith('/api/')) {

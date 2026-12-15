@@ -2,18 +2,24 @@
 
 Q3 assessment project for Unit-2's tool crib: a LAN-only app for serialized measuring gauges and counted consumable cutting tools, with a keyboard-wedge barcode scanner, a hard calibration gate, reservations, shift reconciliation and a tamper-evident audit trail.
 
-> **Status:** runtime foundation and staff authentication implemented and verified. The Node 22 server, SQLite schema v1, one-time sample seed, staff login/logout and server-side role guards are in place. Operational business features (scan, issue/return, reservations, calibration, reconciliation) are not implemented yet.
+> **Status:** runtime foundation, staff authentication and **gauge issue/return** implemented and verified. Cutting tools, calibration result recording, reservation creation, shift reconciliation and undo are not implemented yet.
 
 ## What exists now
 
-- A zero-dependency Node.js 22 server (`node:http`) serving a small local login page and JSON `/api/*` routes.
+- A zero-dependency Node.js 22 server (`node:http`) serving a small local staff page and JSON `/api/*` routes.
 - **Staff authentication:** `POST /api/auth/login` verifies username + PIN against the stored salted scrypt hash, creates an opaque server-side session and sets an HttpOnly cookie. `GET /api/auth/me` restores the session after a page refresh. `POST /api/auth/logout` revokes it and clears the cookie.
-- **Server-side roles:** the `keeper`, `supervisor` and `quality` role matrix lives in `src/auth/rbac.js`; the app resolves identity and role from the database session on every protected request and never trusts client headers for role claims.
-- **Minimal UI:** `GET /` serves a vanilla HTML/CSS/ES-module page with a sign-in form, a signed-in summary of server-approved access, and a Log out button. It intentionally has no operational features yet.
+- **Server-side roles:** the `keeper`, `supervisor` and `quality` role matrix lives in `src/auth/rbac.js`; role is resolved from the database session on every protected request, never from client headers.
+- **Gauge issue/return (keeper and supervisor only):**
+  - Select an operator by badge or name (`GET /api/operators?query=...`; exact match for issuing, candidates shown for partial lookup). Inactive operators are blocked with `409 operator_inactive`; returns from inactive borrowers are still accepted.
+  - Issue by gauge ID or serial, case/space/hyphen insensitive (`G-005`, `hg0150`, `VC2231`, `mm 0412`). Expired gauges are refused with `409 gauge_expired`; due-today gauges issue with a `DUE_TODAY` warning; due-soon issues with `DUE_SOON`.
+  - One open gauge loan is enforced by `BEGIN IMMEDIATE` plus the partial unique index; a double issue gets `409 gauge_unavailable` with the current custody.
+  - Reservations are honoured: other operators are blocked (`gauge_reserved`), the named holder can only claim inside the window (`reservation_not_started` before it), the reservation's job is applied automatically, wrong-job claims get `reservation_job_mismatch`, and a claim marks the reservation `FULFILLED`.
+  - Returns identify the gauge's open loan and accept `INTACT` or `DAMAGED`: intact goes back to `IN_TOOL_ROOM` (an active reservation keeps holding it), damaged goes to `QUARANTINED` and cancels any active reservation. Returns are accepted even if the gauge is expired or the borrower is inactive.
+  - Every accepted issue/return and every business refusal appends to the hash-chained audit trail (`GAUGE_ISSUED`, `GAUGE_RETURNED`, `GAUGE_ISSUE_REJECTED`, `GAUGE_RETURN_REJECTED`, plus reservation fulfilment/cancellation/expiry events). Seeded loans are preserved: original rows keep their IDs, operators, jobs and issue times; returns only close them.
+- **Minimal UI:** `GET /` serves a vanilla HTML/CSS/ES-module page. Keeper/supervisor see operator lookup, issue form, return form and a live gauge register; quality sees a read-only access summary. Log out is available to all.
 - SQLite schema v1 via built-in `node:sqlite`: `STRICT` tables, foreign keys, partial unique indexes, structural guards and append-only audit triggers.
 - One-time, transactional seed of the candidate brief's sample users, operators, jobs, gauges, cutting tools, open loans, reservations and the open G-007 calibration record.
-- A hash-chained audit trail; seed events (`SYSTEM_SEED`), successful logins/logouts and failed logins are appended without ever recording a PIN.
-- Node's built-in test suite: **15 tests** covering schema, guards, seeding, clock, server/restart, all three login accounts, session persistence/expiry, logout, role restrictions and UI assets.
+- Node's built-in test suite: **24 tests** covering schema, seeding, clock, server/restart, auth/sessions/roles, UI assets and gauge edge cases (G-001, G-003, G-004, concurrency and validation).
 
 ## Run it
 
@@ -57,9 +63,13 @@ Usernames are case-insensitive; PINs are compared exactly against the stored has
 | `POST /api/auth/login` | public | JSON `{ "username": "...", "pin": "..." }`; sets the session cookie. |
 | `GET /api/auth/me` | authenticated (any staff role) | Current user, role, server-approved permissions and session expiry; refreshes the cookie. |
 | `POST /api/auth/logout` | cookie-based, idempotent | Revokes the session if present and clears the cookie. |
-| `GET /` and static assets | public | Minimal staff sign-in page (`/`, `/css/app.css`, `/js/app.js`). |
+| `GET /api/operators?query=...` | keeper, supervisor (`window.operate`) | Look up operators by badge or name; returns active flag and exit date. |
+| `GET /api/gauges` | all staff (`view.operations`) | Gauge register with calibration flag, open loan and active reservation. |
+| `POST /api/gauges/issue` | keeper, supervisor (`window.operate`) | JSON `{ "operator": "B-0101 or Ravi", "code": "G-005 or HG0150", "job": "optional J-5501" }`. |
+| `POST /api/gauges/return` | keeper, supervisor (`window.operate`) | JSON `{ "code": "G-004", "condition": "INTACT or DAMAGED", "notes": "optional" }`. |
+| `GET /` and static assets | public | Staff page and gauge window UI (`/`, `/css/app.css`, `/js/app.js`). |
 
-All other `/api/*` paths return JSON `404`. No operational business route exists yet. Role guards are wired into the router for future routes and are exercised in tests using injected permission-protected routes; no test routes are registered in production.
+All other `/api/*` paths return JSON `404`. No cutting-tool or other operational routes exist yet. Role guards protect every gauge route (quality can view the register but receives `403` for operator lookup, issue and return).
 
 ### Initialize and verify the database directly
 
@@ -77,7 +87,7 @@ It prints the seeded rows, counts, PIN-hash verification and audit-chain result.
 node --test
 ```
 
-Last verified result: **15 tests, 15 passed, 0 failed** (`auth.test.js`, `db.test.js`, `seed.test.js`, `server.test.js`).
+Last verified result: **24 tests, 24 passed, 0 failed** (`auth.test.js`, `db.test.js`, `gauges.test.js`, `seed.test.js`, `server.test.js`).
 
 ### Configuration
 
@@ -135,6 +145,17 @@ wrong PIN: status=401
 
 Role restrictions are verified by `auth.test.js`: keeper/supervisor pass a `window.operate` route while quality gets `403`; only quality passes `calibration.record`; all three pass `calibration.send`; no role passes `override.expiry`; unauthenticated requests get `401`; a logged-out cookie is rejected.
 
+Gauge edge-case smoke check on a fresh temporary database (`http://127.0.0.1:3000`):
+
+```text
+G-003 return=intact -> 200 (IN_TOOL_ROOM); issue Ravi -> 201 warnings=DUE_TODAY; double-issue Meena -> 409 gauge_unavailable
+G-001 return=intact -> 200 (IN_TOOL_ROOM, warnings=CALIBRATION_EXPIRED); reissue Ravi -> 409 gauge_expired
+G-004 return=intact -> 200 (IN_TOOL_ROOM, hold=B-0102); issue Ravi -> 409 gauge_reserved
+G-003 issue to inactive Karthik -> 409 operator_inactive
+```
+
+`gauges.test.js` additionally verifies: G-004's reservation holder claims inside the 2026-11-11 06:00–10:00 window with `DUE_TODAY` warning and the reserved job auto-applied; a damaged G-004 return quarantines it and cancels Meena's reservation; two simultaneous G-005 issues produce one `201` and one `409`; G-003 flips from due-today to expired at 00:00 IST on 2026-11-11; and every refusal/action keeps the 8 seed loans and the hash chain intact.
+
 ## Seeded sample data
 
 The seed is applied once and marked in `app_meta.seed_version`; the default business clock is `2026-11-10T09:00:00+05:30` (IST).
@@ -165,9 +186,9 @@ ToolRoom/
 ├── .gitignore
 ├── data/                        # runtime DB is ignored; .gitkeep is tracked
 ├── public/
-│   ├── index.html               # minimal staff sign-in shell
-│   ├── css/app.css
-│   └── js/app.js                # login / session restore / logout UI logic
+│   ├── index.html               # staff page shell
+│   ├── css/app.css              # login + gauge window styles
+│   └── js/app.js                # login, session restore, logout, gauge issue/return UI
 ├── scripts/
 │   └── init-db.js               # initialize + verify + print seed snapshot
 ├── src/
@@ -183,6 +204,10 @@ ToolRoom/
 │   ├── http/
 │   │   ├── body.js              # bounded JSON body parser + HttpError
 │   │   └── static.js            # safe local static file serving + security headers
+│   ├── domain/
+│   │   ├── codes.js             # code/name normalisation, operator/gauge/job resolution
+│   │   ├── calibration.js       # inclusive calibrated_until, DUE_TODAY/DUE_SOON/EXPIRED
+│   │   └── gauges.js            # gauge register, issue, return, reservation claim/hold, audit
 │   └── db/
 │       ├── connection.js        # node:sqlite open, PRAGMAs, BEGIN IMMEDIATE helper
 │       ├── schema.sql           # tables, indexes, triggers (schema v1)
@@ -193,11 +218,12 @@ ToolRoom/
 └── test/
     ├── auth.test.js             # login/logout, sessions, role restrictions, UI assets
     ├── db.test.js
+    ├── gauges.test.js           # gauge register, G-001/G-003/G-004, concurrency, audit
     ├── seed.test.js
     └── server.test.js
 ```
 
-Planned for later commits (not present yet): `src/domain/` and expanded `src/api/` for operational business rules, `scripts/start-toolroom.ps1` and `install-startup.ps1` for Windows boot auto-start, and `scripts/reset-demo.js` for an explicit demo reset.
+Planned for later commits (not present yet): cutting-tool domain/API, calibration result recording, reservation creation/cancel UI, shift reconciliation, audit viewer, undo, Windows boot auto-start scripts and an explicit demo reset script.
 
 ## Documentation
 
