@@ -17,7 +17,7 @@ export const EXPECTED_SEED_COUNTS = Object.freeze({
   activeReservations: 2,
   calibrationRecords: 1,
   explanations: 0,
-  auditEvents: 8,
+  seedAuditEvents: 8,
 });
 
 function msFromIso(iso) {
@@ -200,6 +200,10 @@ export function getSeedCounts(db) {
     activeReservations: scalar(db, "SELECT COUNT(*) AS n FROM reservations WHERE status = 'ACTIVE'"),
     calibrationRecords: scalar(db, 'SELECT COUNT(*) AS n FROM calibration_records'),
     explanations: scalar(db, 'SELECT COUNT(*) AS n FROM explanations'),
+    seedAuditEvents: scalar(
+      db,
+      "SELECT COUNT(*) AS n FROM audit_events WHERE actor_label = 'SYSTEM_SEED'",
+    ),
     auditEvents: scalar(db, 'SELECT COUNT(*) AS n FROM audit_events'),
   };
 }

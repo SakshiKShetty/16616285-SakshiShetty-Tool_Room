@@ -1,0 +1,255 @@
+:root {
+  --ink: #17211d;
+  --muted: #5b6761;
+  --paper: #f1f4ef;
+  --card: #ffffff;
+  --line: #d5ddd5;
+  --accent: #0f5c4b;
+  --accent-dark: #0a4438;
+  --accent-soft: #e7f1ec;
+  --danger: #9c2b22;
+  --danger-soft: #fbecea;
+  --shadow: 0 14px 34px rgba(23, 33, 29, 0.11);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: var(--paper);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  color: var(--ink);
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  line-height: 1.5;
+  background:
+    linear-gradient(180deg, #1c3a31 0, #1c3a31 180px, transparent 180px),
+    var(--paper);
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 10;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--card);
+}
+
+.skip-link:focus {
+  left: 12px;
+}
+
+.app-shell {
+  width: min(100% - 32px, 460px);
+  margin: 0 auto;
+  padding: 68px 0 48px;
+}
+
+.loading,
+.noscript {
+  margin: 0;
+  padding: 20px;
+  border-radius: 12px;
+  color: var(--card);
+  background: rgba(255, 255, 255, 0.1);
+  text-align: center;
+}
+
+.noscript {
+  width: min(100% - 32px, 460px);
+  margin: 0 auto 24px;
+  color: var(--ink);
+  background: var(--danger-soft);
+}
+
+.card {
+  padding: 32px;
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 16px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+
+.eyebrow {
+  margin: 0 0 6px;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 1.9rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  margin: 24px 0 8px;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+}
+
+.subtitle {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+
+.field {
+  display: block;
+  margin-bottom: 16px;
+}
+
+.field span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: #fbfcfa;
+  font: inherit;
+}
+
+.field input:focus {
+  outline: 3px solid rgba(15, 92, 75, 0.22);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.hint {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.error {
+  min-height: 1.4em;
+  margin: 0 0 14px;
+  padding: 0;
+  color: var(--danger);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.error:not(:empty) {
+  padding: 9px 11px;
+  border: 1px solid #efc7c1;
+  border-radius: 8px;
+  background: var(--danger-soft);
+}
+
+button {
+  min-height: 46px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #ffffff;
+  background: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--accent-dark);
+}
+
+button:focus-visible {
+  outline: 3px solid rgba(15, 92, 75, 0.3);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  opacity: 0.62;
+  cursor: wait;
+}
+
+.button-wide {
+  width: 100%;
+}
+
+.button-secondary {
+  color: var(--accent-dark);
+  border-color: var(--line);
+  background: var(--card);
+}
+
+.button-secondary:hover {
+  background: var(--accent-soft);
+}
+
+.staff-line {
+  margin: 0 0 2px;
+  color: var(--muted);
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid #b9d8ca;
+  border-radius: 999px;
+  color: var(--accent-dark);
+  background: var(--accent-soft);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: capitalize;
+}
+
+.permission-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.permission-list li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.93rem;
+}
+
+.note {
+  margin: 20px 0;
+  padding: 11px 13px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 6px 6px 0;
+  color: var(--muted);
+  background: #f6f8f5;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 480px) {
+  .app-shell {
+    padding-top: 36px;
+  }
+
+  .card {
+    padding: 24px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto;
+  }
+}

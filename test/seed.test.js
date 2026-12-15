@@ -42,7 +42,7 @@ test('seed matches the candidate brief: users, operators, jobs, gauges, tools', 
     assert.equal(init.migration.applied, true);
     assert.equal(init.seed.seeded, true);
     assert.equal(init.auditChain.ok, true);
-    assert.deepEqual(getSeedCounts(db), { ...EXPECTED_SEED_COUNTS });
+    assert.deepEqual(getSeedCounts(db), { ...EXPECTED_SEED_COUNTS, auditEvents: 8 });
 
     const users = db
       .prepare('SELECT username, display_name, role, active, pin_hash FROM users ORDER BY id')

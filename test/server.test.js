@@ -69,14 +69,19 @@ test('server starts, health works, and restart reuses the seeded database withou
       assert.equal(wrongMethod.headers.get('allow'), 'GET');
       assert.deepEqual(await wrongMethod.json(), {
         error: 'method_not_allowed',
-        message: 'Use GET /api/health.',
+        message: 'Use GET for this endpoint.',
       });
 
-      const missing = await fetch(`${first.url}/`);
-      assert.equal(missing.status, 404);
-      assert.deepEqual(await missing.json(), {
+      const page = await fetch(`${first.url}/`);
+      assert.equal(page.status, 200);
+      assert.match(page.headers.get('content-type'), /^text\/html; charset=utf-8$/);
+      assert.match(await page.text(), /<div id="app"/);
+
+      const missingApi = await fetch(`${first.url}/api/does-not-exist`);
+      assert.equal(missingApi.status, 404);
+      assert.deepEqual(await missingApi.json(), {
         error: 'not_found',
-        message: 'No such endpoint. The UI and business routes are not implemented yet.',
+        message: 'No such endpoint.',
       });
     } finally {
       await first.close();
@@ -112,6 +117,7 @@ test('server starts, health works, and restart reuses the seeded database withou
         activeReservations: 2,
         calibrationRecords: 1,
         explanations: 0,
+        seedAuditEvents: 8,
         auditEvents: 8,
       });
       assert.equal(verifyAuditChain(db).ok, true);

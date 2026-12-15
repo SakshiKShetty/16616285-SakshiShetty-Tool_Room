@@ -83,9 +83,29 @@ Do not implement UI or other business features yet.
 Run the initialization and verify that the seed data is correct. Update PROMPTS.md with this prompt.
 ````
 
+## Turn 4 — 2026-12-15 (staff login, logout and role enforcement)
+
+Raw user prompt:
+
+````text
+Implement staff login and logout using the existing SQLite database.
+
+Requirements:
+- Support Lakshmi (PIN 1111), Ramesh (PIN 3333), and Devraj (PIN 4444).
+- Verify PINs securely using the stored hashes.
+- Enforce keeper, supervisor and quality roles on the server.
+- Maintain login sessions across page refreshes.
+- Provide a logout option.
+
+Test all three accounts and verify role restrictions.
+
+Do not implement other features yet. Update PROMPTS.md with this exact prompt.
+````
+
 ## Log notes
 
 - Turn 1 was paused after `DESIGN.md`, `ASSUMPTIONS.md` and `DECISIONS.md` were written and before `README.md` and this file were created. Both were completed at the start of Turn 2. This note describes file state only; it is not a prompt.
 - Turn 2 was interrupted by Turn 3 before the server, schema or seed files were finished; the docs-first commit (`e83c731`) was already made before application code.
-- The runtime foundation requested across Turns 2 and 3 (Node server, SQLite schema v1, one-time seed, verification and tests) was completed together and committed after Turn 3. No further user prompt occurred during that work.
+- The runtime foundation requested across Turns 2 and 3 (Node server, SQLite schema v1, one-time seed, verification and tests) was completed together and committed as `9ab272f`. No further user prompt occurred during that work.
+- Turn 4 starts after the runtime-foundation commit (`9ab272f`) and covers staff login/logout, sessions, server-side role guards and a minimal sign-in page; no prompt text has been altered or omitted.
 - No failed prompt submissions occurred. No earlier prompts exist in this session.

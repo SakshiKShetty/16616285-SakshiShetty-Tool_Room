@@ -13,14 +13,14 @@ import { initializeDatabase } from './db/init.js';
  * request handler. Kept synchronous so startup either succeeds fully or throws
  * before a port is opened.
  */
-export function createRuntime({ env = process.env, logger = console } = {}) {
+export function createRuntime({ env = process.env, logger = console, extraRoutes = [] } = {}) {
   const config = loadConfig(env);
   const clock = createClock(config.now);
   const db = openDatabase(config.dbPath);
 
   try {
     const init = initializeDatabase(db, { clock });
-    const handler = createApp({ db, clock, logger });
+    const handler = createApp({ db, clock, logger, extraRoutes });
 
     let closed = false;
     const close = () => {
@@ -63,8 +63,8 @@ function listen(server, port, host) {
 /**
  * Start the HTTP server and return its handle. Tests use port 0 via env.PORT.
  */
-export async function startServer({ env = process.env, logger = console } = {}) {
-  const runtime = createRuntime({ env, logger });
+export async function startServer({ env = process.env, logger = console, extraRoutes = [] } = {}) {
+  const runtime = createRuntime({ env, logger, extraRoutes });
   const server = createServer(runtime.handler);
 
   server.on('clientError', (_error, socket) => {

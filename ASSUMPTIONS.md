@@ -63,8 +63,9 @@
 - If any condition fails, the whole reversal is refused (HTTP 409) with the reason and nothing changes. Reservations use explicit cancel, not undo. Reversal history is never deleted.
 
 ### A-11 — Login, sessions and role boundaries
-- Staff log in with username + the brief's 4-digit PIN. PINs are stored as salted `scrypt` hashes; the demo PINs are documented for seeding only. A random session token is stored hashed in SQLite and sent as an HttpOnly, SameSite=Strict cookie (`Secure` is off because the LAN app is plain HTTP); idle timeout is 12 hours. Explicit Logout/Lock is provided.
-- Roles are enforced on every API call, not just hidden in the UI:
+- Staff log in with username + the brief's 4-digit PIN. PINs are stored as salted `scrypt` hashes and checked with a constant-time comparison; unknown usernames still perform a dummy hash check and receive the same generic error as a wrong PIN. The demo PINs are documented for seeding only.
+- A login creates a random 256-bit opaque token; only its SHA-256 hash is stored in `sessions`. The raw token is sent as cookie `toolroom_session` with `Path=/; HttpOnly; SameSite=Strict; Max-Age=43200` (`Secure` is off because the LAN app is plain HTTP). Idle timeout is a sliding 12 hours; expired sessions and sessions of inactive users are rejected and deleted. Each page load calls `GET /api/auth/me` to restore the session from the cookie. `POST /api/auth/logout` deletes the session row and sends `Max-Age=0`; logging out again is an idempotent success. Login success, login failure (without the PIN) and logout are appended to the audit trail.
+- Roles are enforced on every protected API call from the database session, not from client headers/bodies and not merely hidden in the UI. The current increment has auth routes only; the same guard and permission map are used when operational routes are added.
 
 | Action | Keeper | Supervisor | Quality |
 |---|---|---|---|
